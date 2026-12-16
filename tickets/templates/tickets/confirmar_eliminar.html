@@ -1,0 +1,17 @@
+{% extends 'tickets/base.html' %}
+
+{% block titulo %}Eliminar{% endblock %}
+
+{% block contenido %}
+<div class="card shadow-sm">
+  <div class="card-body">
+    <h1 class="h4">¿Eliminar este ticket?</h1>
+    <p>Vas a eliminar <strong>{{ objeto }}</strong>. Esta acción no se puede deshacer.</p>
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+      <a href="{% url volver %}" class="btn btn-outline-secondary">Cancelar</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends 'tickets/base.html' %}
+
+{% block titulo %}{{ nombre_plural }}{% endblock %}
+
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">{{ nombre_plural }}</h1>
+  <a href="{% url url_base|add:'_crear' %}" class="btn btn-primary">+ Nuevo</a>
+</div>
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead>
+        <tr>
+          {% for columna in columnas %}<th>{{ columna }}</th>{% endfor %}
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for obj, valores in filas %}
+        <tr>
+          {% for valor in valores %}
+            <td>{% if valor == True %}Sí{% elif valor == False %}No{% else %}{{ valor|default:"—" }}{% endif %}</td>
+          {% endfor %}
+          <td class="text-end">
+            <a href="{% url url_base|add:'_editar' obj.pk %}" class="btn btn-sm btn-outline-primary">Editar</a>
+            <a href="{% url url_base|add:'_eliminar' obj.pk %}" class="btn btn-sm btn-outline-danger">Eliminar</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="{{ columnas|length|add:1 }}" class="text-center text-muted">No hay registros.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

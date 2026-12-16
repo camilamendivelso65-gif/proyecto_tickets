@@ -1,0 +1,33 @@
+{% extends 'tickets/base.html' %}
+
+{% block titulo %}{{ nombre_singular }}{% endblock %}
+
+{% block contenido %}
+<h1 class="h3 mb-3">{% if object %}Editar{% else %}Nueva/o{% endif %} {{ nombre_singular|lower }}</h1>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% for campo in form %}
+        <div class="mb-3">
+          {% if campo.field.widget.input_type == 'checkbox' %}
+            <div class="form-check">
+              {{ campo }}
+              <label for="{{ campo.id_for_label }}" class="form-check-label">{{ campo.label }}</label>
+            </div>
+          {% else %}
+            <label for="{{ campo.id_for_label }}" class="form-label">{{ campo.label }}</label>
+            {{ campo }}
+          {% endif %}
+          {% for error in campo.errors %}
+            <div class="text-danger small">{{ error }}</div>
+          {% endfor %}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary">Guardar</button>
+      <a href="{% url url_base|add:'_lista' %}" class="btn btn-outline-secondary">Cancelar</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

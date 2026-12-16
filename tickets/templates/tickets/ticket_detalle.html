@@ -1,0 +1,47 @@
+{% extends 'tickets/base.html' %}
+
+{% block titulo %}Ticket #{{ ticket.pk }}{% endblock %}
+
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Ticket #{{ ticket.pk }}: {{ ticket.titulo }}</h1>
+  <div>
+    <a href="{% url 'ticket_editar' ticket.pk %}" class="btn btn-outline-primary">Editar</a>
+    <a href="{% url 'ticket_eliminar' ticket.pk %}" class="btn btn-outline-danger">Eliminar</a>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+  <div class="card-body">
+    <dl class="row mb-0">
+      <dt class="col-sm-3">Estado</dt><dd class="col-sm-9">{{ ticket.get_estado_display }}</dd>
+      <dt class="col-sm-3">Prioridad</dt><dd class="col-sm-9">{{ ticket.get_prioridad_display }}</dd>
+      <dt class="col-sm-3">Categoría</dt><dd class="col-sm-9">{{ ticket.categoria }}</dd>
+      <dt class="col-sm-3">Solicitante</dt>
+      <dd class="col-sm-9">{{ ticket.solicitante }} ({{ ticket.solicitante.dependencia }})</dd>
+      <dt class="col-sm-3">Técnico</dt><dd class="col-sm-9">{{ ticket.tecnico|default:"Sin asignar" }}</dd>
+      <dt class="col-sm-3">Fecha de creación</dt><dd class="col-sm-9">{{ ticket.fecha_creacion|date:"d/m/Y" }}</dd>
+      <dt class="col-sm-3">Fecha de cierre</dt><dd class="col-sm-9">{{ ticket.fecha_cierre|date:"d/m/Y"|default:"—" }}</dd>
+      <dt class="col-sm-3">Descripción</dt><dd class="col-sm-9">{{ ticket.descripcion|linebreaksbr }}</dd>
+      <dt class="col-sm-3">Diagnóstico / solución</dt>
+      <dd class="col-sm-9">{{ ticket.diagnostico_solucion|linebreaksbr|default:"—" }}</dd>
+    </dl>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+  <div class="card-body">
+    <h2 class="h6">Cambiar estado</h2>
+    <form method="post" action="{% url 'ticket_cambiar_estado' ticket.pk %}" class="d-flex flex-wrap gap-2">
+      {% csrf_token %}
+      <button name="estado" value="ABIERTO" class="btn btn-sm btn-outline-secondary">Abierto</button>
+      <button name="estado" value="EN_PROCESO" class="btn btn-sm btn-outline-warning">En Proceso</button>
+      <button name="estado" value="RESUELTO" class="btn btn-sm btn-outline-success">Resuelto</button>
+      <button name="estado" value="CERRADO" class="btn btn-sm btn-outline-dark">Cerrado</button>
+    </form>
+    <div class="form-text">Para resolver o cerrar, el ticket necesita técnico y diagnóstico de solución.</div>
+  </div>
+</div>
+
+<a href="{% url 'ticket_lista' %}">&larr; Volver a la lista</a>
+{% endblock %}
