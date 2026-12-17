@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
 from django.db.models import Count, ProtectedError
+from django.forms import Form
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
@@ -34,9 +35,9 @@ def panel(request):
     return render(request, 'tickets/panel.html', contexto)
 
 
-# ---------------------------------------------------------------
+
 # CRUD de tickets
-# ---------------------------------------------------------------
+
 @login_required
 def ticket_lista(request):
     tickets = TicketSoporte.objects.select_related('categoria', 'solicitante', 'tecnico')
@@ -127,9 +128,8 @@ def ticket_cambiar_estado(request, pk):
     return redirect('ticket_detalle', pk=ticket.pk)
 
 
-# ---------------------------------------------------------------
 # CRUD de catálogos
-# ---------------------------------------------------------------
+
 class CatalogoMixin(LoginRequiredMixin):
     """Datos que cambian entre catálogos: modelo, formulario, nombres de URL y textos."""
     template_name = 'tickets/catalogo_form.html'
@@ -176,6 +176,9 @@ class CatalogoEditar(CatalogoMixin, UpdateView):
 
 class CatalogoEliminar(CatalogoMixin, DeleteView):
     template_name = 'tickets/catalogo_eliminar.html'
+
+    def get_form_class(self):
+        return Form
 
     def post(self, request, *args, **kwargs):
 
