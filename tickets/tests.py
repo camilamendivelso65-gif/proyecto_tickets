@@ -180,3 +180,52 @@ class FechaCreacionTests(BaseTestCase):
         t = self.crear_ticket(fecha_creacion=antigua); t.save()
         r = self.client.post(reverse('ticket_editar', args=[t.pk]), self.datos(antigua))
         self.assertEqual(r.status_code, 302)
+
+
+class TecnicoEnProcesoTests(BaseTestCase):
+    def test_en_proceso_sin_tecnico_se_rechaza(self):
+        t = self.crear_ticket(estado='EN_PROCESO')
+        with self.assertRaises(ValidationError) as e:
+            t.full_clean()
+        self.assertIn('tecnico', e.exception.message_dict)
+
+    def test_en_proceso_con_tecnico_es_valido(self):
+        t = self.crear_ticket(estado='EN_PROCESO', tecnico=self.tecnico)
+        t.full_clean()
+
+    def test_abierto_sin_tecnico_es_valido(self):
+        self.crear_ticket(estado='ABIERTO').full_clean()
+
+
+class EliminarCatalogosTests(BaseTestCase):
+    def setUp(self):
+        super().setUp()
+        User.objects.create_user('camila', password='clave12345')
+        self.client.login(username='camila', password='clave12345')
+
+    def test_eliminar_tecnico_sin_tickets(self):
+        self.client.post(reverse('tecnico_eliminar', args=[self.tecnico.pk]))
+        self.assertFalse(Tecnico.objects.filter(pk=self.tecnico.pk).exists())
+
+    def test_eliminar_tecnico_con_tickets_deja_tickets_sin_tecnico(self):
+        t = self.crear_ticket(tecnico=self.tecnico); t.save()
+        self.client.post(reverse('tecnico_eliminar', args=[self.tecnico.pk]))
+        t.refresh_from_db()
+        self.assertIsNone(t.tecnico)
+
+    def test_eliminar_categoria_y_solicitante_sin_tickets(self):
+        otra = CategoriaFalla.objects.create(nombre='Software')
+        otro = Solicitante.objects.create(nombre='Pedro', email='p@centro.edu', dependencia='Aula')
+        r = self.client.post(reverse('categoria_eliminar', args=[otra.pk]), follow=True)
+        self.assertFalse(CategoriaFalla.objects.filter(pk=otra.pk).exists())
+        self.assertContains(r, 'eliminado')
+        self.client.post(reverse('solicitante_eliminar', args=[otro.pk]))
+        self.assertFalse(Solicitante.objects.filter(pk=otro.pk).exists())
+
+    def test_categoria_y_solicitante_con_tickets_muestran_mensaje(self):
+        self.crear_ticket().save()
+        r = self.client.post(reverse('categoria_eliminar', args=[self.categoria.pk]), follow=True)
+        self.assertContains(r, 'No se puede eliminar')
+        r = self.client.post(reverse('solicitante_eliminar', args=[self.solicitante.pk]), follow=True)
+        self.assertContains(r, 'No se puede eliminar')
+        self.assertTrue(CategoriaFalla.objects.filter(pk=self.categoria.pk).exists())

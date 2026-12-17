@@ -88,9 +88,12 @@ class TicketSoporte(models.Model):
         """Reglas de negocio (se ejecutan en formularios y en el admin)."""
         errores = {}
 
+        # Para atender un ticket (En Proceso, Resuelto o Cerrado) hace falta un técnico
+        if self.estado in ('EN_PROCESO', 'RESUELTO', 'CERRADO') and not self.tecnico:
+            errores['tecnico'] = 'Debes asignar un técnico para poner el ticket En Proceso, Resuelto o Cerrado.'
+
+        # Para resolver o cerrar también hace falta el diagnóstico
         if self.estado in ('RESUELTO', 'CERRADO'):
-            if not self.tecnico:
-                errores['tecnico'] = 'Debes asignar un técnico antes de resolver o cerrar el ticket.'
             if not self.diagnostico_solucion.strip():
                 errores['diagnostico_solucion'] = 'El diagnóstico de solución es obligatorio para resolver o cerrar.'
 
@@ -108,12 +111,3 @@ class TicketSoporte(models.Model):
 
         if errores:
             raise ValidationError(errores)
-class Repuesto(models.Model):
-  
-    nombre = models.CharField(max_length=100)
-    cantidad = models.PositiveIntegerField()
-    precio = models.DecimalField(max_digits=10, decimal_places=2)
-    categoria = models.ForeignKey(CategoriaFalla, on_delete=models.PROTECT, related_name='repuestos')
-    
-    def __str__(self):
-        return self.nombre  

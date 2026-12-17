@@ -20,7 +20,7 @@ from .models import CategoriaFalla, Solicitante, Tecnico, TicketSoporte
 def panel(request):
     conteo = {fila['estado']: fila['total']
               for fila in TicketSoporte.objects.values('estado').annotate(total=Count('id'))}
-
+    # Un diccionario por estado para mostrarlo en tarjetas (incluye los que tienen 0)
     estados = [
         {'codigo': codigo, 'nombre': nombre, 'total': conteo.get(codigo, 0)}
         for codigo, nombre in TicketSoporte.ESTADOS
@@ -35,9 +35,9 @@ def panel(request):
     return render(request, 'tickets/panel.html', contexto)
 
 
-
-# CRUD de tickets
-
+# ---------------------------------------------------------------
+# CRUD de tickets (vistas basadas en funciones)
+# ---------------------------------------------------------------
 @login_required
 def ticket_lista(request):
     tickets = TicketSoporte.objects.select_related('categoria', 'solicitante', 'tecnico')
@@ -112,6 +112,7 @@ def ticket_cambiar_estado(request, pk):
         nuevo_estado = request.POST.get('estado')
         if nuevo_estado in dict(TicketSoporte.ESTADOS):
             ticket.estado = nuevo_estado
+            # Al cerrar ponemos la fecha de hoy; al reabrir la quitamos
             if nuevo_estado == 'CERRADO' and not ticket.fecha_cierre:
                 from django.utils import timezone
                 ticket.fecha_cierre = timezone.localdate()
@@ -128,14 +129,16 @@ def ticket_cambiar_estado(request, pk):
     return redirect('ticket_detalle', pk=ticket.pk)
 
 
-# CRUD de catálogos
-
+# ---------------------------------------------------------------
+# CRUD de catálogos (vistas basadas en clases)
+# Las tres comparten la misma estructura y las mismas plantillas.
+# ---------------------------------------------------------------
 class CatalogoMixin(LoginRequiredMixin):
     """Datos que cambian entre catálogos: modelo, formulario, nombres de URL y textos."""
     template_name = 'tickets/catalogo_form.html'
     nombre_plural = ''
     nombre_singular = ''
-    url_base = ''   
+    url_base = ''   # prefijo de las URLs: categoria, tecnico, solicitante
 
     def get_success_url(self):
         return reverse_lazy(f'{self.url_base}_lista')
@@ -151,11 +154,13 @@ class CatalogoMixin(LoginRequiredMixin):
 class CatalogoLista(CatalogoMixin, ListView):
     template_name = 'tickets/catalogo_lista.html'
     context_object_name = 'objetos'
-    campos = []   
+    campos = []   # nombres de los campos que se muestran como columnas
+
     def get_context_data(self, **kwargs):
         contexto = super().get_context_data(**kwargs)
         modelo = self.model
         contexto['columnas'] = [modelo._meta.get_field(c).verbose_name.capitalize() for c in self.campos]
+        # Cada fila: (objeto, [valores de las columnas])
         contexto['filas'] = [
             (obj, [getattr(obj, c) for c in self.campos]) for obj in contexto['objetos']
         ]
@@ -177,11 +182,14 @@ class CatalogoEditar(CatalogoMixin, UpdateView):
 class CatalogoEliminar(CatalogoMixin, DeleteView):
     template_name = 'tickets/catalogo_eliminar.html'
 
+    # Eliminar no necesita campos. Sin esto, DeleteView usaba el formulario del
+    # catalogo (form_class), que exige datos y siempre fallaba: la pagina se
+    # recargaba y nunca se borraba nada.
     def get_form_class(self):
         return Form
 
     def post(self, request, *args, **kwargs):
-
+        # Si tiene tickets asociados, PROTECT impide borrarlo: avisamos en vez de fallar
         try:
             respuesta = super().post(request, *args, **kwargs)
             messages.success(request, f'{self.nombre_singular} eliminado.')

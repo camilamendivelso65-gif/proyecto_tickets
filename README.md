@@ -9,7 +9,7 @@ Aplicación web hecha con **Django** para registrar, asignar y hacer seguimiento
 - **CRUD de tickets**: crear, listar, consultar, actualizar y eliminar, con **filtros por estado y prioridad** y botones para cambiar el estado.
 - **CRUD de catálogos**: categorías de falla, técnicos y solicitantes.
 - **Reglas de negocio** (en el modelo y en los formularios):
-  - No se puede resolver ni cerrar un ticket sin técnico asignado.
+  - No se puede poner un ticket En Proceso, Resuelto o Cerrado sin técnico asignado.
   - No se puede resolver ni cerrar sin diagnóstico de solución.
   - Un ticket cerrado debe tener fecha de cierre, y esta no puede ser anterior a la de creación.
   - Solo un ticket cerrado puede tener fecha de cierre.
